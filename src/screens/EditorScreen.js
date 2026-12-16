@@ -1,19 +1,29 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   BackHandler,
   Alert,
   FlatList,
-  KeyboardAvoidingView,
-  Pressable,
   StyleSheet,
   Text,
   TextInput,
   View,
+  Keyboard,
 } from "react-native";
 import { CodeEditor, githubDark, githubLight } from "react-native-codepad";
 import { Ionicons } from "@expo/vector-icons";
 import * as DocumentPicker from "expo-document-picker";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
+import {
+  KeyboardStickyView,
+  useKeyboardState,
+} from "react-native-keyboard-controller";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   createFile,
   createFolder,
@@ -25,13 +35,17 @@ import {
   renameFile,
   saveFile,
 } from "../services/projects";
+
 import { useAppStore } from "../store/useAppStore";
 import { languageForPath } from "../constants/languages";
+import EditorToolbar from "../components/EditorToolbar";
 import ModalInput from "../components/ModalInput";
 import TopSpace from "../components/TopSpace";
-import { getTheme } from "../theme/palette";
+import { colors, getTheme } from "../theme/palette";
+import OptionMenu from "../components/OptionMenu";
+import FastTouch from "../components/FastTouch";
 
-const EDITOR_INSETS = { top: 10, bottom: 10 };
+const EDITOR_TOP_INSET = 10;
 
 // Build only the rows for the folder currently being viewed.
 function getExplorerItems(files, currentPath) {
@@ -78,11 +92,63 @@ function getExplorerItems(files, currentPath) {
   });
 }
 
+const options = [
+  {
+    label: "Rename",
+    value: "rename",
+    icon: "return-down-back",
+  },
+  {
+    label: "Import media",
+    value: "import",
+    icon: "images-outline",
+  },
+  {
+    label: "Delete",
+    value: "delete",
+    icon: "trash-outline",
+  },
+  {
+    label: "Cancel",
+    value: "cancel",
+    icon: "close",
+  },
+];
+
+const project_options = [
+  {
+    label: "Create File",
+    value: "create-file",
+    icon: "document-attach-outline",
+  },
+  {
+    label: "Import media",
+    value: "import",
+    icon: "images-outline",
+  },
+  {
+    label: "Create Folder",
+    value: "create-folder",
+    icon: "folder-open-outline",
+  },
+  {
+    label: "Cancel",
+    value: "cancel",
+    icon: "close",
+  },
+];
+
 export default function EditorScreen() {
   const navigation = useNavigation();
 
   const themeMode = useAppStore((s) => s.themeMode);
   const theme = getTheme(themeMode);
+
+  const keyboardVisible = useKeyboardState((s) => s.isVisible);
+  const safe = useSafeAreaInsets();
+
+  const [menuVisible, setMenuVisible] = useState(false);
+  const [othermenuVisible, setOthermenuVisible] = useState(false);
 
   const editor = useRef(null),
     timer = useRef(null);
@@ -91,6 +157,7 @@ export default function EditorScreen() {
     openFile = useAppStore((s) => s.openFile),
     openProject = useAppStore((s) => s.openProject);
   const [files, setFiles] = useState([]),
+    [toolbarHeight, setToolbarHeight] = useState(0),
     [cursor, setCursor] = useState({ line: 1, column: 1 }),
     [modal, setModal] = useState(null),
     [saving, setSaving] = useState(false),
@@ -98,6 +165,15 @@ export default function EditorScreen() {
     [explorerPath, setExplorerPath] = useState(""),
     [searchOpen, setSearchOpen] = useState(false),
     [searchText, setSearchText] = useState("");
+  const lift = keyboardVisible ? 0 : safe.bottom;
+  const editorInsets = useMemo(
+    () => ({ top: EDITOR_TOP_INSET, bottom: toolbarHeight + lift }),
+    [toolbarHeight, lift],
+  );
+  const keyboardOffset = useMemo(
+    () => ({ closed: -safe.bottom, opened: 0 }),
+    [safe.bottom],
+  );
   const explorerItems = getExplorerItems(files, explorerPath);
 
   useEffect(() => {
@@ -219,42 +295,11 @@ export default function EditorScreen() {
     );
     return () => subscription.remove();
   }, [explorerPath, treeOpen]);
-  const showAdditionalProjectActions = () =>
-    Alert.alert("More project actions", "Choose an item", [
-      {
-        text: "Create folder",
-        onPress: () =>
-          setModal({
-            kind: "folder",
-            title: "Create folder",
-            hint: explorerPath
-              ? `Folder name inside ${explorerPath}`
-              : "src/components",
-            basePath: explorerPath,
-            confirm: "Create",
-          }),
-      },
-      { text: "Import media", onPress: chooseMedia },
-      { text: "Cancel", style: "cancel" },
-    ]);
-  const addMenu = () =>
-    Alert.alert("Add to project", "Choose an item", [
-      {
-        text: "Create file",
-        onPress: () =>
-          setModal({
-            kind: "file",
-            title: "Create file",
-            hint: explorerPath
-              ? `File name inside ${explorerPath}`
-              : "src/file.js",
-            basePath: explorerPath,
-            confirm: "Create",
-          }),
-      },
-      { text: "More", onPress: showAdditionalProjectActions },
-      { text: "Cancel", style: "cancel" },
-    ]);
+
+  useEffect(() => {
+    Keyboard.dismiss();
+  }, [treeOpen]);
+
   const changeSearch = async (text) => {
     setSearchText(text);
     if (!text) return editor.current?.clearSearch();
@@ -308,47 +353,83 @@ export default function EditorScreen() {
       ]);
     }
   };
-  const showAdditionalFileActions = () =>
-    Alert.alert("More file actions", file.path, [
-      { text: "Import media", onPress: chooseMedia },
-      {
-        text: "Delete",
-        style: "destructive",
-        onPress: () =>
-          Alert.alert("Delete file?", file.path, [
-            { text: "Cancel", style: "cancel" },
-            {
-              text: "Delete",
-              style: "destructive",
-              onPress: async () => {
-                await deleteFile(file.id);
-                await reload();
-                const rest = (await listFiles(project.id)).filter(
-                  (item) => item.kind === "file",
-                );
-                openFile(rest[0] || null);
-              },
-            },
-          ]),
-      },
-      { text: "Cancel", style: "cancel" },
-    ]);
-  const fileMenu = () =>
-    Alert.alert(file.path, "File actions", [
-      {
-        text: "Rename",
-        onPress: () =>
-          setModal({
-            kind: "rename",
-            title: "Rename file",
-            hint: "folder/file.js",
-            value: file.path,
-            confirm: "Rename",
-          }),
-      },
-      { text: "More", onPress: showAdditionalFileActions },
-      { text: "Cancel", style: "cancel" },
-    ]);
+
+  const handleOptions = (item) => {
+    const action = item;
+
+    if (action === "rename") {
+      setModal({
+        kind: "rename",
+        title: "Rename file",
+        hint: "folder/file.js",
+        value: file.path,
+        confirm: "Rename",
+      });
+    }
+
+    if (action === "import") {
+      chooseMedia();
+    }
+
+    if (action === "delete") {
+      Alert.alert("Delete file?", file.path, [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: async () => {
+            await deleteFile(file.id);
+            await reload();
+            const rest = (await listFiles(project.id)).filter(
+              (item) => item.kind === "file",
+            );
+            openFile(rest[0] || null);
+          },
+        },
+      ]);
+    }
+
+    if (action === "cancel") {
+      setMenuVisible(false);
+    }
+  };
+
+  const handleOptionsNew = (item) => {
+    const action = item;
+
+    if (action === "create-file") {
+      setModal({
+        kind: "file",
+        title: "Create file",
+        hint: explorerPath ? `File name inside ${explorerPath}` : "src/file.js",
+        basePath: explorerPath,
+        confirm: "Create",
+      });
+    }
+
+    if (action === "import") {
+      chooseMedia();
+    }
+
+    if (action === "create-folder") {
+      setModal({
+        kind: "folder",
+        title: "Create folder",
+        hint: explorerPath
+          ? `Folder name inside ${explorerPath}`
+          : "src/components",
+        basePath: explorerPath,
+        confirm: "Create",
+      });
+    }
+
+    if (action === "cancel") {
+      setOthermenuVisible(false);
+    }
+  };
+
+  const toolBariconSize = 25;
+
   if (!file)
     return (
       <View
@@ -377,7 +458,7 @@ export default function EditorScreen() {
           }}>
           This project has no code files yet.
         </Text>
-        <Pressable
+        <FastTouch
           onPress={() =>
             setModal({
               kind: "file",
@@ -394,8 +475,8 @@ export default function EditorScreen() {
           <Text style={{ color: "#fff", fontWeight: "700" }}>
             Create a file
           </Text>
-        </Pressable>
-        <Pressable
+        </FastTouch>
+        <FastTouch
           onPress={() =>
             setModal({
               kind: "folder",
@@ -415,8 +496,8 @@ export default function EditorScreen() {
           <Text style={{ color: theme.text, fontWeight: "700" }}>
             Create a folder
           </Text>
-        </Pressable>
-        <Pressable
+        </FastTouch>
+        <FastTouch
           onPress={chooseMedia}
           style={[
             s.emptyButton,
@@ -426,8 +507,8 @@ export default function EditorScreen() {
           <Text style={{ color: theme.text, fontWeight: "700" }}>
             Import media
           </Text>
-        </Pressable>
-        <Pressable
+        </FastTouch>
+        <FastTouch
           onPress={() => setTreeOpen((open) => !open)}
           style={[
             s.emptyButton,
@@ -437,25 +518,25 @@ export default function EditorScreen() {
           <Text style={{ color: theme.text, fontWeight: "700" }}>
             {treeOpen ? "Hide explorer" : "Open explorer"}
           </Text>
-        </Pressable>
+        </FastTouch>
         {treeOpen && (
           <>
             {explorerPath ? (
-              <Pressable
+              <FastTouch
                 onPress={goToParentFolder}
                 style={[s.fileRow, { width: "100%", marginTop: 12 }]}>
                 <Ionicons name="arrow-back" size={16} color={theme.muted} />
                 <Text style={{ color: theme.soft, flex: 1 }}>
                   {explorerPath}
                 </Text>
-              </Pressable>
+              </FastTouch>
             ) : null}
             <FlatList
               style={{ width: "100%", maxHeight: 220, marginTop: 12 }}
               data={explorerItems}
               keyExtractor={(item) => item.path}
               renderItem={({ item }) => (
-                <Pressable
+                <FastTouch
                   onPress={() => openExplorerItem(item)}
                   style={[s.fileRow, { width: "100%" }]}>
                   <Ionicons
@@ -481,7 +562,7 @@ export default function EditorScreen() {
                       color={theme.muted}
                     />
                   )}
-                </Pressable>
+                </FastTouch>
               )}
             />
           </>
@@ -497,13 +578,12 @@ export default function EditorScreen() {
         />
       </View>
     );
+
   return (
-    <KeyboardAvoidingView
-      style={[s.page, { backgroundColor: theme.bg }]}
-      behavior="padding">
+    <View style={[s.page, { backgroundColor: theme.bg }]}>
       <TopSpace />
       <View style={[s.header, { borderColor: theme.line }]}>
-        <Pressable
+        <FastTouch
           onPress={async () => {
             if (treeOpen) {
               if (explorerPath) goToParentFolder();
@@ -515,8 +595,8 @@ export default function EditorScreen() {
           }}
           style={s.iconBtn}>
           <Ionicons name="arrow-back" size={20} color={theme.text} />
-        </Pressable>
-        <Pressable style={{ flex: 1 }} onPress={() => setTreeOpen(!treeOpen)}>
+        </FastTouch>
+        <FastTouch style={{ flex: 1 }} onPress={() => setTreeOpen(!treeOpen)}>
           <Text
             style={[s.projectTitle, { color: theme.text }]}
             numberOfLines={1}>
@@ -527,87 +607,136 @@ export default function EditorScreen() {
             {files.filter((item) => item.kind === "folder").length} FOLDERS ·{" "}
             {files.filter((item) => item.kind === "asset").length} MEDIA
           </Text>
-        </Pressable>
-        <Pressable onPress={addMenu} style={s.iconBtn}>
-          <Ionicons name="add" size={23} color={theme.text} />
-        </Pressable>
-        <Pressable
+        </FastTouch>
+        <FastTouch onPress={() => setOthermenuVisible(true)} style={s.iconBtn}>
+          <Ionicons name="add" size={28} color={theme.text} />
+        </FastTouch>
+        <FastTouch
           onPress={() => navigation.navigate("ProjectSettings")}
           style={s.iconBtn}>
-          <Ionicons name="ellipsis-horizontal" size={20} color={theme.text} />
-        </Pressable>
+          <Ionicons name="ellipsis-horizontal" size={25} color={theme.text} />
+        </FastTouch>
       </View>
       <View
         style={[
           s.editorTools,
           { backgroundColor: theme.panel, borderColor: theme.line },
         ]}>
-        <Pressable
+        <FastTouch
           onPress={() => setTreeOpen((open) => !open)}
           style={s.editorTool}
           accessibilityLabel="Open file explorer">
-          <Ionicons name="folder-open-outline" size={18} color="#806cff" />
-        </Pressable>
-        <Pressable
+          <Ionicons
+            name={treeOpen ? "folder-open" : "folder-open-outline"}
+            size={toolBariconSize}
+            color="#806cff"
+          />
+        </FastTouch>
+
+        <View
+          style={[
+            s.editorToolsSpacer,
+            {
+              backgroundColor: theme.muted,
+            },
+          ]}
+        />
+
+        <FastTouch
           onPress={() => editor.current?.undo()}
           style={s.editorTool}
           accessibilityLabel="Undo">
-          <Ionicons name="arrow-undo" size={17} color={theme.muted} />
-        </Pressable>
-        <Pressable
+          <Ionicons
+            name="arrow-undo"
+            size={toolBariconSize}
+            color={theme.muted}
+          />
+        </FastTouch>
+        <FastTouch
           onPress={() => editor.current?.redo()}
           style={s.editorTool}
           accessibilityLabel="Redo">
-          <Ionicons name="arrow-redo" size={17} color={theme.muted} />
-        </Pressable>
-        <Pressable
+          <Ionicons
+            name="arrow-redo"
+            size={toolBariconSize}
+            color={theme.muted}
+          />
+        </FastTouch>
+
+        <View
+          style={[
+            s.editorToolsSpacer,
+            {
+              backgroundColor: theme.muted,
+            },
+          ]}
+        />
+
+        <FastTouch
           onPress={() => setSearchOpen((open) => !open)}
           style={s.editorTool}
           accessibilityLabel="Find in file">
           <Ionicons
             name="search"
-            size={18}
+            size={toolBariconSize}
             color={searchOpen ? "#806cff" : theme.muted}
           />
-        </Pressable>
-        <Pressable
+        </FastTouch>
+
+        <View
+          style={[
+            s.editorToolsSpacer,
+            {
+              backgroundColor: theme.muted,
+            },
+          ]}
+        />
+
+        <FastTouch
           onPress={() => editor.current?.indent()}
           style={s.editorTool}
           accessibilityLabel="Indent selection">
           <Ionicons
             name="return-down-forward-outline"
-            size={17}
+            size={toolBariconSize}
             color={theme.muted}
           />
-        </Pressable>
+        </FastTouch>
+
+        <View
+          style={[
+            s.editorToolsSpacer,
+            {
+              backgroundColor: theme.muted,
+            },
+          ]}
+        />
+
+        {file.path.toLowerCase().endsWith(".html") && (
+          <FastTouch
+            onPress={async () => {
+              await saveNow();
+              navigation.navigate("Preview");
+            }}
+            style={s.editorTool}>
+            <Ionicons
+              name="play"
+              size={toolBariconSize}
+              color={colors.primary}
+            />
+          </FastTouch>
+        )}
         <View style={s.toolSpacer} />
-        <Pressable
+        <FastTouch
           onPress={() => navigation.navigate("AIChat")}
           style={s.editorTool}
           accessibilityLabel="Open assistant">
           <Ionicons
             name="chatbubble-ellipses-outline"
-            size={18}
+            size={toolBariconSize}
             color={theme.muted}
           />
-        </Pressable>
-      </View>
-      <View style={[s.modeTabs, { borderBottomColor: theme.line }]}>
-        <View style={[s.modeTab, s.modeTabActive]}>
-          <Ionicons name="code-slash" size={15} color={theme.text} />
-          <Text style={[s.modeLabel, { color: theme.text }]}>Code</Text>
-        </View>
-        {file.path.toLowerCase().endsWith(".html") && (
-          <Pressable
-            onPress={async () => {
-              await saveNow();
-              navigation.navigate("Preview");
-            }}
-            style={s.modeTab}>
-            <Ionicons name="rocket-outline" size={15} color={theme.muted} />
-            <Text style={[s.modeLabel, { color: theme.muted }]}>Preview</Text>
-          </Pressable>
-        )}
+        </FastTouch>
       </View>
       {treeOpen && (
         <View
@@ -618,9 +747,9 @@ export default function EditorScreen() {
           <View style={s.drawerTop}>
             <View style={s.drawerHeading}>
               {explorerPath ? (
-                <Pressable onPress={goToParentFolder} style={s.folderBack}>
+                <FastTouch onPress={goToParentFolder} style={s.folderBack}>
                   <Ionicons name="arrow-back" size={17} color={theme.text} />
-                </Pressable>
+                </FastTouch>
               ) : null}
               <Text
                 style={[s.drawerTitle, { color: theme.text }]}
@@ -628,12 +757,12 @@ export default function EditorScreen() {
                 {explorerPath || "Explorer"}
               </Text>
             </View>
-            <Pressable onPress={() => setTreeOpen(false)}>
+            <FastTouch onPress={() => setTreeOpen(false)}>
               <Ionicons name="close" size={20} color={theme.muted} />
-            </Pressable>
+            </FastTouch>
           </View>
           <View style={s.drawerActions}>
-            <Pressable
+            <FastTouch
               onPress={() =>
                 setModal({
                   kind: "file",
@@ -648,8 +777,8 @@ export default function EditorScreen() {
               style={s.drawerAction}>
               <Ionicons name="document-outline" size={16} color="#806cff" />
               <Text style={{ color: theme.soft, fontSize: 12 }}>File</Text>
-            </Pressable>
-            <Pressable
+            </FastTouch>
+            <FastTouch
               onPress={() =>
                 setModal({
                   kind: "folder",
@@ -664,13 +793,13 @@ export default function EditorScreen() {
               style={s.drawerAction}>
               <Ionicons name="folder-outline" size={16} color="#806cff" />
               <Text style={{ color: theme.soft, fontSize: 12 }}>Folder</Text>
-            </Pressable>
+            </FastTouch>
           </View>
           <FlatList
             data={explorerItems}
             keyExtractor={(item) => item.path}
             renderItem={({ item }) => (
-              <Pressable
+              <FastTouch
                 onPress={() => openExplorerItem(item)}
                 onLongPress={
                   item.record
@@ -743,7 +872,7 @@ export default function EditorScreen() {
                     color={theme.muted}
                   />
                 )}
-              </Pressable>
+              </FastTouch>
             )}
           />
         </View>
@@ -753,7 +882,7 @@ export default function EditorScreen() {
           s.fileBar,
           { backgroundColor: theme.panel, borderColor: theme.line },
         ]}>
-        <Ionicons name="document-text-outline" size={15} color={theme.muted} />
+        <Ionicons name="document-text-outline" size={15} color={theme.soft} />
         <Text numberOfLines={1} style={[s.fileName, { color: theme.soft }]}>
           {file.path}
         </Text>
@@ -762,9 +891,9 @@ export default function EditorScreen() {
             {(languageForPath(file.path) || "text").toUpperCase()}
           </Text>
         </View>
-        <Pressable onPress={fileMenu} style={s.smallIcon}>
-          <Ionicons name="ellipsis-vertical" size={16} color={theme.muted} />
-        </Pressable>
+        <FastTouch onPress={() => setMenuVisible(true)} style={s.smallIcon}>
+          <Ionicons name="ellipsis-vertical" size={16} color={theme.soft} />
+        </FastTouch>
       </View>
       {searchOpen && (
         <View
@@ -781,17 +910,17 @@ export default function EditorScreen() {
             autoCapitalize="none"
             style={[s.searchInput, { color: theme.text }]}
           />
-          <Pressable
+          <FastTouch
             onPress={() => editor.current?.findPrevious()}
             style={s.smallIcon}>
             <Ionicons name="chevron-up" size={17} color={theme.muted} />
-          </Pressable>
-          <Pressable
+          </FastTouch>
+          <FastTouch
             onPress={() => editor.current?.findNext()}
             style={s.smallIcon}>
             <Ionicons name="chevron-down" size={17} color={theme.muted} />
-          </Pressable>
-          <Pressable
+          </FastTouch>
+          <FastTouch
             onPress={() => {
               editor.current?.clearSearch();
               setSearchText("");
@@ -799,7 +928,7 @@ export default function EditorScreen() {
             }}
             style={s.smallIcon}>
             <Ionicons name="close" size={17} color={theme.muted} />
-          </Pressable>
+          </FastTouch>
         </View>
       )}
       <CodeEditor
@@ -811,7 +940,7 @@ export default function EditorScreen() {
         theme={theme.dark ? githubDark : githubLight}
         fontSize={14}
         lineHeight={1.55}
-        contentInsets={EDITOR_INSETS}
+        contentInsets={editorInsets}
         textPadding={12}
         lineNumbers
         autoIndent
@@ -829,23 +958,64 @@ export default function EditorScreen() {
         onSelectionChange={updateCursor}
         onBlur={saveNow}
       />
-      <View style={[s.toolbar]}>
-        <Text style={[s.cursorStatus, { color: theme.muted }]}>
-          Ln {cursor.line}, Col {cursor.column}
-        </Text>
-        <View style={s.toolSpacer} />
-        <View style={s.saveStatus}>
-          <View style={[s.statusDot, saving && s.statusDotSaving]} />
-          <Text
-            style={{
-              color: saving ? "#d2a86c" : "#75c69a",
-              fontSize: 11,
-              fontWeight: "600",
-            }}>
-            {saving ? "Saving…" : "Saved"}
-          </Text>
+      <KeyboardStickyView offset={keyboardOffset} style={s.sticky}>
+        <View
+          onLayout={(event) =>
+            setToolbarHeight(event.nativeEvent.layout.height)
+          }
+          style={{ backgroundColor: theme.bg }}>
+          <View
+            style={[
+              s.toolbar,
+              { backgroundColor: theme.bg, borderTopColor: theme.line },
+            ]}>
+            <Text style={[s.cursorStatus, { color: theme.muted }]}>
+              Ln {cursor.line}, Col {cursor.column}
+            </Text>
+            <View style={s.toolSpacer} />
+            <View style={s.saveStatus}>
+              <View style={[s.statusDot, saving && s.statusDotSaving]} />
+              <Text
+                style={{
+                  color: saving ? "#d2a86c" : "#75c69a",
+                  fontSize: 11,
+                  fontWeight: "600",
+                }}>
+                {saving ? "Saving…" : "Saved"}
+              </Text>
+            </View>
+          </View>
+
+          {keyboardVisible && (
+            <EditorToolbar
+              editor={editor}
+              language={languageForPath(file.path) || "text"}
+              theme={theme}
+            />
+          )}
         </View>
-      </View>
+      </KeyboardStickyView>
+
+      <OptionMenu
+        visible={menuVisible}
+        title="File options"
+        options={options}
+        height={0.4}
+        onSelect={handleOptions}
+        onClose={() => setMenuVisible(false)}
+        theme={theme}
+      />
+
+      <OptionMenu
+        visible={othermenuVisible}
+        title="Add to project"
+        options={project_options}
+        height={0.4}
+        onSelect={handleOptionsNew}
+        onClose={() => setOthermenuVisible(false)}
+        theme={theme}
+      />
+
       <ModalInput
         visible={!!modal}
         title={modal?.title}
@@ -876,7 +1046,7 @@ export default function EditorScreen() {
           } else create(val.trim());
         }}
       />
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 const s = StyleSheet.create({
@@ -925,7 +1095,7 @@ const s = StyleSheet.create({
     gap: 9,
   },
   fileExplorer: { width: 24, alignItems: "center" },
-  fileName: { fontSize: 12, flex: 1 },
+  fileName: { fontSize: 13, flex: 1 },
   languageBadge: {
     minHeight: 23,
     borderRadius: 7,
@@ -936,6 +1106,13 @@ const s = StyleSheet.create({
   languageText: { fontSize: 9, fontWeight: "700", letterSpacing: 0.4 },
   smallIcon: { padding: 7 },
   editor: { flex: 1 },
+  sticky: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 0,
+    zIndex: 4,
+  },
   toolbar: {
     minHeight: 25,
     flexDirection: "row",
@@ -945,12 +1122,15 @@ const s = StyleSheet.create({
     marginBottom: 8,
     paddingHorizontal: 14,
   },
+  editorToolsSpacer: {
+    height: 27,
+    width: 2,
+    opacity: 0.3,
+  },
   editorTools: {
     minHeight: 46,
-    borderWidth: 1,
-    borderRadius: 15,
-    marginHorizontal: 12,
-    marginTop: 7,
+    marginHorizontal: 0,
+    marginVertical: 2,
     paddingHorizontal: 8,
     flexDirection: "row",
     alignItems: "center",

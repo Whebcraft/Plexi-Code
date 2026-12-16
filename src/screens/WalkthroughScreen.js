@@ -3,7 +3,8 @@ import { Pressable, StatusBar, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useAppStore } from "../store/useAppStore";
-import { getTheme } from "../theme/palette";
+import { colors, getTheme } from "../theme/palette";
+import { Image } from "expo-image";
 
 export default function WalkthroughScreen() {
   const themeMode = useAppStore((s) => s.themeMode);
@@ -19,12 +20,14 @@ export default function WalkthroughScreen() {
           paddingTop: inset.top + 24,
           paddingBottom: inset.bottom + 20,
         },
-      ]}
-    >
+      ]}>
       <StatusBar barStyle={theme.dark ? "light-content" : "dark-content"} />
       <View style={s.mark}>
         <View style={s.logo}>
-          <Ionicons name="code-slash" size={29} color="#fff" />
+          <Image
+            source={require("../../assets/app-ico.png")}
+            style={s.thumbnail}
+          />
         </View>
         <Text style={[s.brand, { color: theme.text }]}>
           PLEXI<Text style={{ color: "#6248ff" }}> CODE</Text>
@@ -35,8 +38,7 @@ export default function WalkthroughScreen() {
           style={[
             s.codeCard,
             { backgroundColor: theme.panel, borderColor: theme.line },
-          ]}
-        >
+          ]}>
           <Text style={{ color: "#8e8b9c", fontFamily: "monospace" }}>
             01 <Text style={{ color: "#c792ea" }}>const</Text> idea = {"{"}
           </Text>
@@ -92,9 +94,13 @@ const s = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 15,
-    backgroundColor: "#6248ff",
+    backgroundColor: colors.white,
     alignItems: "center",
     justifyContent: "center",
+  },
+  thumbnail: {
+    width: 30,
+    height: 30,
   },
   brand: { fontSize: 16, fontWeight: "900", letterSpacing: 1.8 },
   art: { height: 190, justifyContent: "center", alignItems: "center" },
