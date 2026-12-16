@@ -54,7 +54,7 @@ jobs:
       # ==========================================
 
       - name: Setup Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@v5
         with:
           node-version: 24
           cache: npm
@@ -218,6 +218,8 @@ jobs:
 
           ORG_GRADLE_PROJECT_org_gradle_jvmargs: "-Xmx2048m -XX:MaxMetaspaceSize=512m"
 
+          ORG_GRADLE_PROJECT_reactNativeArchitectures: "arm64-v8a"
+
           CMAKE_BUILD_PARALLEL_LEVEL: "1"
 
         shell: bash
@@ -252,13 +254,39 @@ jobs:
 
           set +e
 
-          ./gradlew assembleDebug \
-            --no-daemon \
-            --max-workers=1 \
-            --console=plain \
-            --stacktrace
+          BUILD_STATUS=1
+          for attempt in 1 2; do
+            echo "===== GRADLE BUILD ATTEMPT ${attempt}/2 ====="
 
-          BUILD_STATUS=$?
+            if [ "$attempt" -eq 1 ]; then
+              ./gradlew assembleDebug \
+                --no-daemon \
+                --max-workers=1 \
+                --console=plain \
+                --stacktrace 2>&1 | tee gradle-build.log
+            else
+              ./gradlew --refresh-dependencies assembleDebug \
+                --no-daemon \
+                --max-workers=1 \
+                --console=plain \
+                --stacktrace 2>&1 | tee gradle-build.log
+            fi
+
+            BUILD_STATUS=${PIPESTATUS[0]}
+
+            if [ "$BUILD_STATUS" -eq 0 ]; then
+              break
+            fi
+
+            if [ "$attempt" -eq 1 ] && grep -Eqi \
+              'Could not find|Could not resolve all artifacts|Could not resolve plugin' \
+              gradle-build.log; then
+              echo "Dependency resolution failed; retrying once with refreshed artifacts."
+              sleep 15
+            else
+              break
+            fi
+          done
 
           set -e
 
