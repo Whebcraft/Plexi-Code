@@ -1,0 +1,16 @@
+import React,{useCallback,useState} from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { WebView } from 'react-native-webview';
+import { Ionicons } from '@expo/vector-icons';
+import { useFocusEffect } from '@react-navigation/native';
+import { listFiles } from '../services/projects';
+import { useAppStore } from '../store/useAppStore';
+function buildDocument(files){
+  const html=files.find(file=>file.path.toLowerCase()==='index.html')?.content || files.find(file=>file.path.toLowerCase().endsWith('.html'))?.content || '<main><h1>No HTML file found</h1><p>Create an index.html file to preview this project.</p></main>';
+  const css=files.filter(file=>file.path.toLowerCase().endsWith('.css')).map(file=>file.content).join('\n');
+  const js=files.filter(file=>file.path.toLowerCase().endsWith('.js')).map(file=>file.content).join('\n');
+  const withStyles=html.replace(/<link\b[^>]*rel=["']stylesheet["'][^>]*>/gi,'').replace(/<\/head>/i,`<style>${css.replace(/<\/style/gi,'<\\/style')}</style></head>`);
+  return withStyles.replace(/<script\b[^>]*src=["'][^"']+["'][^>]*>\s*<\/script>/gi,'').replace(/<\/body>/i,`<script>${js.replace(/<\/script/gi,'<\\/script')}</script></body>`);
+}
+export default function PreviewScreen({navigation,theme}){const project=useAppStore(s=>s.activeProject);const [html,setHtml]=useState(''),[loading,setLoading]=useState(true),[error,setError]=useState('');useFocusEffect(useCallback(()=>{let live=true;(async()=>{setLoading(true);try{const files=await listFiles(project.id);if(live)setHtml(buildDocument(files))}catch(e){if(live)setError(e.message)}finally{if(live)setLoading(false)}})();return()=>{live=false}},[project?.id]));return <View style={[s.page,{backgroundColor:theme.bg}]}><View style={[s.header,{borderColor:theme.line}]}><Pressable onPress={()=>navigation.goBack()} style={s.back}><Ionicons name="arrow-back" size={20} color={theme.text}/></Pressable><View style={{flex:1}}><Text style={{color:theme.text,fontSize:14,fontWeight:'750'}}>Preview</Text><Text style={{color:theme.muted,fontSize:10,marginTop:3}}>{project?.name}</Text></View><View style={s.host}><View style={s.dot}/><Text style={{color:theme.muted,fontSize:10}}>LOCAL</Text></View></View>{loading?<View style={s.center}><ActivityIndicator color="#6248ff"/></View>:error?<View style={s.center}><Text style={{color:theme.text}}>{error}</Text></View>:<WebView key={html} source={{html,baseUrl:'https://plexi.local/'}} originWhitelist={['https://plexi.local','about:blank']} javaScriptEnabled domStorageEnabled={false} allowFileAccess={false} allowUniversalAccessFromFileURLs={false} mixedContentMode="never" onShouldStartLoadWithRequest={request=>request.url==='about:blank'||request.url.startsWith('https://plexi.local/')} style={{flex:1,backgroundColor:'#fff'}}/>}</View>}
+const s=StyleSheet.create({page:{flex:1},header:{height:60,borderBottomWidth:1,flexDirection:'row',alignItems:'center',paddingHorizontal:12},back:{width:40,height:40,alignItems:'center',justifyContent:'center'},host:{flexDirection:'row',alignItems:'center',gap:6,paddingHorizontal:10,paddingVertical:7,borderRadius:9,backgroundColor:'#6248ff12'},dot:{width:6,height:6,borderRadius:3,backgroundColor:'#69c38e'},center:{flex:1,alignItems:'center',justifyContent:'center'}});
