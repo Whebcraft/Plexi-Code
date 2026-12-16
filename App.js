@@ -1,6 +1,7 @@
 import "react-native-gesture-handler";
 import React, { useEffect, useState } from "react";
 import { ActivityIndicator, View } from "react-native";
+
 import {
   NavigationContainer,
   DarkTheme,
@@ -10,13 +11,16 @@ import {
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
+
 import { Ionicons } from "@expo/vector-icons";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { KeyboardProvider } from "react-native-keyboard-controller";
+
 import { initDatabase } from "./src/services/database";
 import { useAppStore } from "./src/store/useAppStore";
 import { getTheme } from "./src/theme/palette";
+
 import WalkthroughScreen from "./src/screens/WalkthroughScreen";
 import ProjectsScreen from "./src/screens/ProjectsScreen";
 import MediaScreen from "./src/screens/MediaScreen";
@@ -25,9 +29,13 @@ import EditorScreen from "./src/screens/EditorScreen";
 import ProjectSettingsScreen from "./src/screens/ProjectSettingsScreen";
 import AIChatScreen from "./src/screens/AIChatScreen";
 import PreviewScreen from "./src/screens/PreviewScreen";
+
 const Tabs = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
-function MainTabs({ theme }) {
+
+function MainTabs() {
+  const themeMode = useAppStore((s) => s.themeMode);
+  const theme = getTheme(themeMode);
   return (
     <Tabs.Navigator
       screenOptions={({ route }) => ({
@@ -54,26 +62,22 @@ function MainTabs({ theme }) {
           );
         },
       })}>
-      <Tabs.Screen name="Projects">
-        {(props) => <ProjectsScreen {...props} theme={theme} />}
-      </Tabs.Screen>
-      <Tabs.Screen name="Media">
-        {(props) => <MediaScreen {...props} theme={theme} />}
-      </Tabs.Screen>
-      <Tabs.Screen name="Settings">
-        {(props) => <SettingsScreen {...props} theme={theme} />}
-      </Tabs.Screen>
+      <Tabs.Screen name="Projects" component={ProjectsScreen} />
+      <Tabs.Screen name="Media" component={MediaScreen} />
+      <Tabs.Screen name="Settings" component={SettingsScreen} />
     </Tabs.Navigator>
   );
 }
 function Root() {
   const [dbReady, setDbReady] = useState(false);
+
   const ready = useAppStore((s) => s.ready),
     boot = useAppStore((s) => s.boot),
     showWalkthrough = useAppStore((s) => s.showWalkthrough),
-    finish = useAppStore((s) => s.finishWalkthrough),
     themeMode = useAppStore((s) => s.themeMode);
+
   const theme = getTheme(themeMode);
+
   useEffect(() => {
     (async () => {
       await initDatabase();
@@ -81,6 +85,7 @@ function Root() {
       setDbReady(true);
     })();
   }, []);
+
   if (!dbReady || !ready)
     return (
       <View
@@ -97,9 +102,10 @@ function Root() {
     return (
       <>
         <StatusBar style={theme.dark ? "light" : "dark"} />
-        <WalkthroughScreen theme={theme} onDone={finish} />
+        <WalkthroughScreen />
       </>
     );
+
   const navTheme = {
     ...(theme.dark ? DarkTheme : DefaultTheme),
     colors: {
@@ -111,6 +117,7 @@ function Root() {
       primary: "#6248ff",
     },
   };
+
   return (
     <NavigationContainer theme={navTheme}>
       <StatusBar style={theme.dark ? "light" : "dark"} />
@@ -120,21 +127,14 @@ function Root() {
           contentStyle: { backgroundColor: theme.bg },
           animation: "slide_from_right",
         }}>
-        <Stack.Screen name="Home">
-          {() => <MainTabs theme={theme} />}
-        </Stack.Screen>
-        <Stack.Screen name="Editor">
-          {(props) => <EditorScreen {...props} theme={theme} />}
-        </Stack.Screen>
-        <Stack.Screen name="ProjectSettings">
-          {(props) => <ProjectSettingsScreen {...props} theme={theme} />}
-        </Stack.Screen>
-        <Stack.Screen name="AIChat">
-          {(props) => <AIChatScreen {...props} theme={theme} />}
-        </Stack.Screen>
-        <Stack.Screen name="Preview">
-          {(props) => <PreviewScreen {...props} theme={theme} />}
-        </Stack.Screen>
+        <Stack.Screen name="Home" component={MainTabs} />
+        <Stack.Screen name="Editor" component={EditorScreen} />
+        <Stack.Screen
+          name="ProjectSettings"
+          component={ProjectSettingsScreen}
+        />
+        <Stack.Screen name="AIChat" component={AIChatScreen} />
+        <Stack.Screen name="Preview" component={PreviewScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );
@@ -143,10 +143,7 @@ export default function App() {
   return (
     <GestureHandlerRootView>
       <SafeAreaProvider>
-        <KeyboardProvider
-          statusBarTranslucent
-          navigationBarTranslucent
-          preserveEdgeToEdge>
+        <KeyboardProvider>
           <Root />
         </KeyboardProvider>
       </SafeAreaProvider>

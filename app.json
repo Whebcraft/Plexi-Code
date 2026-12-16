@@ -19,6 +19,7 @@
       },
       "entitlements": {
         "com.apple.security.application-groups": [
+          "group.com.luckyonagite.plexicode",
           "group.com.luckyonagite.plexicode"
         ]
       }
@@ -69,8 +70,6 @@
           "color": "#6248ff",
           "defaultChannel": "default",
           "sounds": [
-            "./assets/audio_notif.wav",
-            "./assets/sound_new.wav",
             "./assets/sound_play.wav"
           ],
           "enableBackgroundRemoteNotifications": true
@@ -80,14 +79,6 @@
         "expo-image-picker",
         {
           "photosPermission": "The app accesses your photos to let you share them with your friends."
-        }
-      ],
-      [
-        "expo-build-properties",
-        {
-          "android": {
-            "usesCleartextTraffic": true
-          }
         }
       ],
       [
@@ -124,15 +115,19 @@
           "hidden": true
         }
       ],
-      "expo-sqlite",
       [
         "expo-build-properties",
         {
           "android": {
-            "minSdkVersion": 24
+            "minSdkVersion": 24,
+            "usesCleartextTraffic": true,
+            "enableMinifyInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": true
           }
         }
       ],
+      "expo-sqlite",
+      "expo-updates",
       "expo-web-browser",
       "expo-asset",
       "expo-image"
@@ -166,6 +161,12 @@
         "style": "light",
         "hidden": true
       }
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/e8d4ae49-2eb2-4b16-ad71-da1c9c7cc333"
     }
   }
 }
