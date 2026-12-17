@@ -6,6 +6,7 @@ node_modules/
 # Expo
 .expo/
 dist/
+app-builds/
 web-build/
 docs/
 Ai-rules.txt

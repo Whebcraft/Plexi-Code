@@ -3,9 +3,15 @@
   <h1>Plexi Code</h1>
 </div>
 
+<div align="center">
+  <img src="app-builds/app-banner.png" alt="Plexi Code banner" width="100%" />
+</div>
+
 Plexi Code is an Android coding workspace for creating and editing small software projects on a mobile device. It combines a native code editor, a local project and media library, and an HTML preview in one React Native app.
 
-**Source:** [github.com/Whebcraft/Plexi-Code](https://github.com/Whebcraft/Plexi-Code)
+## Download
+
+[Download Plexi Code 1.0.0 for Android](https://github.com/Whebcraft/Plexi-Code/releases/tag/v1.0.0)
 
 ## What it does
 
