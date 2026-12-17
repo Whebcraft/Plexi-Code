@@ -30,7 +30,6 @@ import ModalInput from "../components/ModalInput";
 import TopSpace from "../components/TopSpace";
 import { Image } from "expo-image";
 import FastTouch from "../components/FastTouch";
-import FileIcon from "../components/FileIcon";
 
 const starters = [
   {
@@ -413,7 +412,7 @@ function ProjectCard({ project, theme, onPress, onPin, onDelete }) {
       ]}>
       <View style={s.projectMain}>
         <View style={[s.projectGlyph, { backgroundColor: "#6248ff1a" }]}>
-          <FileIcon filename={project.language} size={20} />
+          <Ionicons name="code-slash" size={20} color={theme.soft} />
         </View>
         <View style={{ flex: 1 }}>
           <Text

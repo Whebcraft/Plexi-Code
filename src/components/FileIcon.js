@@ -2285,6 +2285,7 @@ const aliases = {
   py: "python",
   pyw: "python",
   md: "markdown",
+  m: "matlab",
   mdx: "mdx",
   yml: "yaml",
   h: "cheader",
