@@ -15,6 +15,7 @@ import { useNavigation } from "@react-navigation/native";
 import { useAppStore } from "../store/useAppStore";
 import { getTheme } from "../theme/palette";
 import TopSpace from "../components/TopSpace";
+import BackBtn from "../components/BackBtn";
 
 export default function AIChatScreen() {
   const navigation = useNavigation();
@@ -91,13 +92,10 @@ export default function AIChatScreen() {
   return (
     <KeyboardAvoidingView
       style={[s.page, { backgroundColor: theme.bg }]}
-      behavior="padding"
-    >
+      behavior="padding">
       <TopSpace />
       <View style={[s.header, { borderColor: theme.line }]}>
-        <Pressable onPress={() => navigation.goBack()}>
-          <Ionicons name="arrow-back" size={21} color={theme.text} />
-        </Pressable>
+        <BackBtn theme={theme} />
         <View style={{ flex: 1, marginLeft: 12 }}>
           <Text style={{ color: theme.text, fontSize: 15, fontWeight: "750" }}>
             Code assistant
@@ -121,16 +119,14 @@ export default function AIChatScreen() {
                 backgroundColor: item.role === "user" ? "#6248ff" : theme.panel,
                 borderColor: item.role === "user" ? "#6248ff" : theme.line,
               },
-            ]}
-          >
+            ]}>
             <Text
               selectable
               style={{
                 color: item.role === "user" ? "#fff" : theme.text,
                 fontSize: 13,
                 lineHeight: 20,
-              }}
-            >
+              }}>
               {item.content}
             </Text>
           </View>
@@ -143,8 +139,7 @@ export default function AIChatScreen() {
         style={[
           s.composer,
           { backgroundColor: theme.panel, borderColor: theme.line },
-        ]}
-      >
+        ]}>
         <TextInput
           value={input}
           onChangeText={setInput}
@@ -169,8 +164,7 @@ export default function AIChatScreen() {
           fontSize: 9,
           textAlign: "center",
           paddingVertical: 7,
-        }}
-      >
+        }}>
         Code context is sent to your configured AI provider when you ask.
       </Text>
     </KeyboardAvoidingView>
@@ -185,7 +179,7 @@ const s = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: 17,
   },
-  online: { width: 8, height: 8, borderRadius: 4, backgroundColor: "#63bb85" },
+  online: { width: 38, height: 38 },
   bubble: { maxWidth: "88%", padding: 13, borderRadius: 16, borderWidth: 1 },
   composer: {
     minHeight: 51,

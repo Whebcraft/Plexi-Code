@@ -22,7 +22,7 @@ import { useAppStore } from "./src/store/useAppStore";
 import { getTheme } from "./src/theme/palette";
 
 import WalkthroughScreen from "./src/screens/WalkthroughScreen";
-import ProjectsScreen from "./src/screens/ProjectsScreen";
+import MainScreen from "./src/screens/MainScreen";
 import MediaScreen from "./src/screens/MediaScreen";
 import SettingsScreen from "./src/screens/SettingsScreen";
 import EditorScreen from "./src/screens/EditorScreen";
@@ -44,7 +44,7 @@ function MainTabs() {
         tabBarInactiveTintColor: theme.muted,
         tabBarStyle: {
           height: 61,
-          paddingTop: 7,
+          paddingTop: 5,
           paddingBottom: 8,
           backgroundColor: theme.panel,
           borderTopColor: theme.line,
@@ -53,16 +53,16 @@ function MainTabs() {
         tabBarLabelStyle: { fontSize: 10, fontWeight: "650" },
         tabBarIcon: ({ color, size, focused }) => {
           const names = {
-            Projects: focused ? "grid" : "grid-outline",
+            Home: focused ? "home" : "home-outline",
             Media: focused ? "images" : "images-outline",
-            Settings: focused ? "settings" : "settings-outline",
+            Settings: focused ? "cog" : "cog-outline",
           };
           return (
             <Ionicons name={names[route.name]} size={size} color={color} />
           );
         },
       })}>
-      <Tabs.Screen name="Projects" component={ProjectsScreen} />
+      <Tabs.Screen name="Home" component={MainScreen} />
       <Tabs.Screen name="Media" component={MediaScreen} />
       <Tabs.Screen name="Settings" component={SettingsScreen} />
     </Tabs.Navigator>

@@ -18,19 +18,18 @@ Plexi Code is an Android coding workspace for creating and editing small softwar
 
 ## Framework and main dependencies
 
-Plexi Code is built with **React Native 0.88** and **Expo SDK 58**. It uses Expo's native development build workflow and React Navigation;. The app is currently configured for Android, but iOS would work.
+Plexi Code is built with **React Native 0.88** and **Expo SDK 58**. It uses Expo's native development build workflow and React Navigation. The app is currently configured for Android.
 
 | Area | Main packages | Purpose |
 | --- | --- | --- |
 | App framework | `expo`, `react`, `react-native` | Expo and React Native application runtime |
-| Native UI | `@expo/ui` | Expo's native UI components |
 | Navigation | `@react-navigation/native`, `@react-navigation/native-stack`, `@react-navigation/bottom-tabs` | Screen and tab navigation |
 | Bottom sheets | `@gorhom/bottom-sheet` | Interactive bottom-sheet UI |
 | Code editor | `react-native-codepad` and `react-native-codepad-lang-*` | Native editor and language grammars for syntax highlighting |
 | Local data and preferences | `expo-sqlite`, `expo-file-system`, `@react-native-async-storage/async-storage` | Project database, app-private media files, and small persisted preferences |
 | Secure settings | `expo-secure-store` | Store provider credentials on the device |
 | Native device features | `expo-document-picker`, `expo-image-picker`, `expo-sharing`, `expo-audio`, `expo-notifications`, `expo-image` | File/media selection, sharing, audio, notifications, and image display |
-| UI and input | `react-native-safe-area-context`, `react-native-screens`, `react-native-gesture-handler`, `react-native-keyboard-controller`, `react-native-reanimated`, `react-native-worklets`, `react-native-svg`, `expo-blur`, `expo-linear-gradient`, `@expo/vector-icons` | Layout, keyboard behavior, gestures, animation, and visual components |
+| UI and input | `react-native-safe-area-context`, `react-native-screens`, `react-native-gesture-handler`, `react-native-keyboard-controller`, `react-native-reanimated`, `react-native-worklets`, `react-native-svg`, `expo-linear-gradient`, `@expo/vector-icons` | Layout, keyboard behavior, gestures, animation, and visual components |
 | Embedded preview | `react-native-webview` | Render local HTML previews |
 | State | `zustand` | In-memory application state |
 
@@ -108,7 +107,7 @@ Plexi Code is a mobile project editor and preview tool. It does not currently pr
 
 ```text
 App.js                    App entry and navigation
-src/screens/              Projects, editor, preview, media, settings, and chat screens
+src/screens/              Main, editor, preview, media, settings, and chat screens
 src/components/           Shared UI components
 src/services/             SQLite database and project operations
 src/store/                Zustand application state

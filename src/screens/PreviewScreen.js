@@ -14,6 +14,7 @@ import { listFiles } from "../services/projects";
 import { useAppStore } from "../store/useAppStore";
 import { getTheme } from "../theme/palette";
 import TopSpace from "../components/TopSpace";
+import BackBtn from "../components/BackBtn";
 const mimeTypes = {
   avif: "image/avif",
   gif: "image/gif",
@@ -196,9 +197,7 @@ export default function PreviewScreen() {
     <View style={[s.page, { backgroundColor: theme.bg }]}>
       <TopSpace />
       <View style={[s.header, { borderColor: theme.line }]}>
-        <Pressable onPress={() => navigation.goBack()} style={s.back}>
-          <Ionicons name="arrow-back" size={20} color={theme.text} />
-        </Pressable>
+        <BackBtn theme={theme} />
         <View style={{ flex: 1 }}>
           <Text style={{ color: theme.text, fontSize: 14, fontWeight: "750" }}>
             Preview
@@ -246,6 +245,7 @@ const s = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 12,
+    gap: 10,
   },
   back: {
     width: 40,

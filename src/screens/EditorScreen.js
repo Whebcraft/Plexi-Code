@@ -44,6 +44,8 @@ import TopSpace from "../components/TopSpace";
 import { colors, getTheme } from "../theme/palette";
 import OptionMenu from "../components/OptionMenu";
 import FastTouch from "../components/FastTouch";
+import FileIcon from "../components/FileIcon";
+import BackBtn from "../components/BackBtn";
 
 const EDITOR_TOP_INSET = 10;
 
@@ -141,10 +143,10 @@ const project_options = [
 export default function EditorScreen() {
   const navigation = useNavigation();
 
-  const themeMode = useAppStore((s) => s.themeMode);
+  const themeMode = useAppStore((x) => x.themeMode);
   const theme = getTheme(themeMode);
 
-  const keyboardVisible = useKeyboardState((s) => s.isVisible);
+  const keyboardVisible = useKeyboardState((x) => x.isVisible);
   const safe = useSafeAreaInsets();
 
   const [menuVisible, setMenuVisible] = useState(false);
@@ -152,10 +154,10 @@ export default function EditorScreen() {
 
   const editor = useRef(null),
     timer = useRef(null);
-  const project = useAppStore((s) => s.activeProject),
-    file = useAppStore((s) => s.activeFile),
-    openFile = useAppStore((s) => s.openFile),
-    openProject = useAppStore((s) => s.openProject);
+  const project = useAppStore((x) => x.activeProject),
+    file = useAppStore((x) => x.activeFile),
+    openFile = useAppStore((x) => x.openFile),
+    openProject = useAppStore((x) => x.openProject);
   const [files, setFiles] = useState([]),
     [toolbarHeight, setToolbarHeight] = useState(0),
     [cursor, setCursor] = useState({ line: 1, column: 1 }),
@@ -342,11 +344,9 @@ export default function EditorScreen() {
         await importMedia(project.id, asset, explorerPath);
       }
       await reload();
-      Alert.alert(
-        "Media added",
-        "Selected media is stored with this project on your device.",
-        [{ text: "Cancel", style: "cancel" }],
-      );
+      Alert.alert("Media added", "Selected media is stored in this project.", [
+        { text: "Okay", style: "cancel" },
+      ]);
     } catch (e) {
       Alert.alert("Could not add media", e.message, [
         { text: "Cancel", style: "cancel" },
@@ -558,8 +558,8 @@ export default function EditorScreen() {
                   {item.kind === "folder" && (
                     <Ionicons
                       name="chevron-forward"
-                      size={15}
-                      color={theme.muted}
+                      size={20}
+                      color={theme.soft}
                     />
                   )}
                 </FastTouch>
@@ -583,7 +583,7 @@ export default function EditorScreen() {
     <View style={[s.page, { backgroundColor: theme.bg }]}>
       <TopSpace />
       <View style={[s.header, { borderColor: theme.line }]}>
-        <FastTouch
+        <BackBtn
           onPress={async () => {
             if (treeOpen) {
               if (explorerPath) goToParentFolder();
@@ -593,9 +593,8 @@ export default function EditorScreen() {
             await saveNow();
             navigation.goBack();
           }}
-          style={s.iconBtn}>
-          <Ionicons name="arrow-back" size={20} color={theme.text} />
-        </FastTouch>
+          theme={theme}
+        />
         <FastTouch style={{ flex: 1 }} onPress={() => setTreeOpen(!treeOpen)}>
           <Text
             style={[s.projectTitle, { color: theme.text }]}
@@ -608,13 +607,27 @@ export default function EditorScreen() {
             {files.filter((item) => item.kind === "asset").length} MEDIA
           </Text>
         </FastTouch>
-        <FastTouch onPress={() => setOthermenuVisible(true)} style={s.iconBtn}>
-          <Ionicons name="add" size={28} color={theme.text} />
+        <FastTouch
+          onPress={() => setOthermenuVisible(true)}
+          style={[
+            s.iconBtn,
+            {
+              backgroundColor: theme.raised,
+              borderColor: theme.line,
+            },
+          ]}>
+          <Ionicons name="add-outline" size={20} color={theme.text} />
         </FastTouch>
         <FastTouch
           onPress={() => navigation.navigate("ProjectSettings")}
-          style={s.iconBtn}>
-          <Ionicons name="ellipsis-horizontal" size={25} color={theme.text} />
+          style={[
+            s.iconBtn,
+            {
+              backgroundColor: theme.raised,
+              borderColor: theme.line,
+            },
+          ]}>
+          <Ionicons name="settings-outline" size={20} color={theme.text} />
         </FastTouch>
       </View>
       <View
@@ -627,7 +640,7 @@ export default function EditorScreen() {
           style={s.editorTool}
           accessibilityLabel="Open file explorer">
           <Ionicons
-            name={treeOpen ? "folder-open" : "folder-open-outline"}
+            name={treeOpen ? "folder-open" : "folder-outline"}
             size={toolBariconSize}
             color="#806cff"
           />
@@ -692,38 +705,28 @@ export default function EditorScreen() {
           ]}
         />
 
-        <FastTouch
-          onPress={() => editor.current?.indent()}
-          style={s.editorTool}
-          accessibilityLabel="Indent selection">
-          <Ionicons
-            name="return-down-forward-outline"
-            size={toolBariconSize}
-            color={theme.muted}
-          />
-        </FastTouch>
-
-        <View
-          style={[
-            s.editorToolsSpacer,
-            {
-              backgroundColor: theme.muted,
-            },
-          ]}
-        />
-
         {file.path.toLowerCase().endsWith(".html") && (
           <FastTouch
             onPress={async () => {
               await saveNow();
               navigation.navigate("Preview");
             }}
-            style={s.editorTool}>
-            <Ionicons
-              name="play"
-              size={toolBariconSize}
-              color={colors.primary}
-            />
+            style={[
+              s.editorToolRun,
+              {
+                backgroundColor: theme.bg,
+              },
+            ]}>
+            <Ionicons name="play" size={18} color={theme.primary} />
+            <Text
+              style={[
+                s.editorToolText,
+                {
+                  color: theme.soft,
+                },
+              ]}>
+              Run
+            </Text>
           </FastTouch>
         )}
         <View style={s.toolSpacer} />
@@ -744,7 +747,13 @@ export default function EditorScreen() {
             s.drawer,
             { backgroundColor: theme.panel, borderColor: theme.line },
           ]}>
-          <View style={s.drawerTop}>
+          <View
+            style={[
+              s.drawerTop,
+              {
+                borderBottomColor: theme.line,
+              },
+            ]}>
             <View style={s.drawerHeading}>
               {explorerPath ? (
                 <FastTouch onPress={goToParentFolder} style={s.folderBack}>
@@ -758,7 +767,7 @@ export default function EditorScreen() {
               </Text>
             </View>
             <FastTouch onPress={() => setTreeOpen(false)}>
-              <Ionicons name="close" size={20} color={theme.muted} />
+              <Ionicons name="close" size={24} color={theme.soft} />
             </FastTouch>
           </View>
           <View style={s.drawerActions}>
@@ -776,7 +785,7 @@ export default function EditorScreen() {
               }
               style={s.drawerAction}>
               <Ionicons name="document-outline" size={16} color="#806cff" />
-              <Text style={{ color: theme.soft, fontSize: 12 }}>File</Text>
+              <Text style={{ color: theme.soft, fontSize: 12 }}>New File</Text>
             </FastTouch>
             <FastTouch
               onPress={() =>
@@ -792,7 +801,9 @@ export default function EditorScreen() {
               }
               style={s.drawerAction}>
               <Ionicons name="folder-outline" size={16} color="#806cff" />
-              <Text style={{ color: theme.soft, fontSize: 12 }}>Folder</Text>
+              <Text style={{ color: theme.soft, fontSize: 12 }}>
+                New Folder
+              </Text>
             </FastTouch>
           </View>
           <FlatList
@@ -844,32 +855,46 @@ export default function EditorScreen() {
                     backgroundColor: "#6248ff19",
                   },
                 ]}>
-                <Ionicons
-                  name={
-                    item.kind === "asset"
-                      ? "image-outline"
-                      : item.kind === "folder"
-                        ? "folder-outline"
-                        : "document-text-outline"
-                  }
-                  size={16}
-                  color={item.record?.id === file?.id ? "#806cff" : theme.muted}
-                />
+                {item.kind === "asset" && (
+                  <Ionicons
+                    name={"image-outline"}
+                    size={20}
+                    color={
+                      item.record?.id === file?.id ? "#806cff" : theme.soft
+                    }
+                  />
+                )}
+
+                {item.kind === "folder" && (
+                  <Ionicons
+                    name={"folder-outline"}
+                    size={20}
+                    color={
+                      item.record?.id === file?.id ? "#806cff" : theme.soft
+                    }
+                  />
+                )}
+
+                {item.kind === "file" && (
+                  <FileIcon filename={item.name} size={20} />
+                )}
+
                 <Text
                   numberOfLines={1}
                   style={{
                     color:
                       item.record?.id === file?.id ? "#806cff" : theme.soft,
-                    fontSize: 13,
+                    fontSize: 14,
                     flex: 1,
+                    fontWeight: "bold",
                   }}>
                   {item.name}
                 </Text>
                 {item.kind === "folder" && (
                   <Ionicons
                     name="chevron-forward"
-                    size={15}
-                    color={theme.muted}
+                    size={16}
+                    color={theme.soft}
                   />
                 )}
               </FastTouch>
@@ -882,7 +907,7 @@ export default function EditorScreen() {
           s.fileBar,
           { backgroundColor: theme.panel, borderColor: theme.line },
         ]}>
-        <Ionicons name="document-text-outline" size={15} color={theme.soft} />
+        <FileIcon filename={file.path} size={20} />
         <Text numberOfLines={1} style={[s.fileName, { color: theme.soft }]}>
           {file.path}
         </Text>
@@ -952,8 +977,9 @@ export default function EditorScreen() {
         softWrap
         scrollEnabled
         insertSpaces
+        autoFocus
         tabSize={2}
-        placeholder="Start writing…"
+        placeholder="Start coding..."
         onChange={changed}
         onSelectionChange={updateCursor}
         onBlur={saveNow}
@@ -1049,6 +1075,7 @@ export default function EditorScreen() {
     </View>
   );
 }
+
 const s = StyleSheet.create({
   page: { flex: 1 },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
@@ -1076,15 +1103,18 @@ const s = StyleSheet.create({
     paddingHorizontal: 10,
     flexDirection: "row",
     alignItems: "center",
+    gap: 10,
   },
   iconBtn: {
-    width: 42,
-    height: 42,
+    width: 35,
+    height: 35,
+    borderRadius: 10,
+    borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
   },
   projectTitle: { fontSize: 16, fontWeight: "750" },
-  subTitle: { fontSize: 9, letterSpacing: 1.1, marginTop: 3 },
+  subTitle: { fontSize: 8, letterSpacing: 1.1, marginTop: 1 },
   fileBar: {
     minHeight: 44,
     borderTopWidth: 1,
@@ -1144,6 +1174,19 @@ const s = StyleSheet.create({
     justifyContent: "center",
   },
   toolSpacer: { flex: 1 },
+  editorToolRun: {
+    flexDirection: "row",
+    alignContent: "center",
+    alignItems: "center",
+    marginLeft: 5,
+    width: "auto",
+    paddingHorizontal: 12,
+    gap: 4,
+    height: 30,
+    borderRadius: 10,
+    justifyContent: "center",
+  },
+  editorToolText: { fontSize: 12, fontWeight: "bold" },
   modeTabs: {
     minHeight: 42,
     borderBottomWidth: StyleSheet.hairlineWidth,
@@ -1175,10 +1218,10 @@ const s = StyleSheet.create({
   drawer: {
     position: "absolute",
     zIndex: 5,
-    top: 210,
+    top: 200,
     bottom: 48,
-    left: 8,
-    width: "78%",
+    left: 5,
+    width: "97%",
     borderWidth: 1,
     borderRadius: 16,
     padding: 12,
@@ -1188,8 +1231,10 @@ const s = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 7,
+    paddingHorizontal: 10,
     paddingVertical: 8,
+    borderBottomWidth: 1,
+    marginBottom: 10,
   },
   drawerHeading: {
     flex: 1,
@@ -1220,12 +1265,12 @@ const s = StyleSheet.create({
     backgroundColor: "#6248ff12",
   },
   fileRow: {
-    minHeight: 40,
     flexDirection: "row",
     alignItems: "center",
     gap: 9,
     paddingHorizontal: 9,
     borderRadius: 9,
+    paddingVertical: 16,
   },
   searchRow: {
     minHeight: 44,

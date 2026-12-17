@@ -63,7 +63,9 @@ export default function OptionMenu({
 
           <View style={styles.header}>
             <View style={styles.headerText}>
-              <Text style={[styles.title, { color: palette.text }]}>
+              <Text
+                style={[styles.title, { color: palette.text }]}
+                numberOfLines={1}>
                 {title}
               </Text>
               {subtitle ? (
